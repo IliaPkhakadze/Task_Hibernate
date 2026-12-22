@@ -10,6 +10,7 @@ import org.example.entity.User;
 import org.example.exception.ValidationException;
 import org.example.service.TraineeService;
 import org.example.util.CredentialsGenerator;
+import org.example.util.PasswordHasher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,28 +18,42 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class TraineeServiceImpl implements TraineeService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TraineeServiceImpl.class);
 
-    private final TraineeDao traineeDao = new TraineeDaoImpl();
-    private final TrainerDao trainerDao = new TrainerDaoImpl();
+    private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
+
+    public TraineeServiceImpl() {
+        this(new TraineeDaoImpl(), new TrainerDaoImpl());
+    }
+
+    public TraineeServiceImpl(TraineeDao traineeDao, TrainerDao trainerDao) {
+        this.traineeDao = traineeDao;
+        this.trainerDao = trainerDao;
+    }
 
     @Override
     public Trainee createTrainee(String firstName, String lastName, LocalDate dateOfBirth, String address) {
         validateRequired(firstName, "First name");
         validateRequired(lastName, "Last name");
 
-        List<String> usernames = traineeDao.findAll()
-                .stream()
-                .map(t -> t.getUser().getUsername())
-                .toList();
+        // Trainees and trainers share the users table, so a username must be free in both.
+        List<String> usernames = Stream.concat(
+                traineeDao.findAll().stream().map(t -> t.getUser().getUsername()),
+                trainerDao.findAll().stream().map(t -> t.getUser().getUsername())
+        ).toList();
 
         String username = CredentialsGenerator.generateUsername(firstName, lastName, usernames);
         String password = CredentialsGenerator.generatePassword();
 
-        User user = new User(firstName, lastName, username, password, true);
+        User user = new User(firstName, lastName, username, PasswordHasher.hash(password), true);
+        user.setRawPassword(password);
         Trainee trainee = new Trainee(user, dateOfBirth, address);
 
         LOGGER.info("Creating trainee profile: {}", username);
@@ -48,7 +63,7 @@ public class TraineeServiceImpl implements TraineeService {
     @Override
     public boolean authenticate(String username, String password) {
         return traineeDao.findByUsername(username)
-                .map(t -> t.getUser().getPassword().equals(password))
+                .map(t -> PasswordHasher.matches(password, t.getUser().getPassword()))
                 .orElse(false);
     }
 
@@ -62,13 +77,13 @@ public class TraineeServiceImpl implements TraineeService {
         Trainee trainee = traineeDao.findByUsername(username)
                 .orElseThrow(() -> new ValidationException("Trainee not found"));
 
-        if (!trainee.getUser().getPassword().equals(oldPassword)) {
+        if (!PasswordHasher.matches(oldPassword, trainee.getUser().getPassword())) {
             throw new ValidationException("Old password is incorrect");
         }
 
         validateRequired(newPassword, "New password");
 
-        trainee.getUser().setPassword(newPassword);
+        trainee.getUser().setPassword(PasswordHasher.hash(newPassword));
         traineeDao.update(trainee);
 
         LOGGER.info("Trainee password changed: {}", username);
@@ -117,9 +132,15 @@ public class TraineeServiceImpl implements TraineeService {
         Trainee trainee = traineeDao.findByUsername(traineeUsername)
                 .orElseThrow(() -> new ValidationException("Trainee not found"));
 
+        // Compared by id, because each query returns new Trainer objects.
+        Set<Long> assignedIds = trainee.getTrainers()
+                .stream()
+                .map(Trainer::getId)
+                .collect(Collectors.toSet());
+
         return trainerDao.findAll()
                 .stream()
-                .filter(trainer -> !trainee.getTrainers().contains(trainer))
+                .filter(trainer -> !assignedIds.contains(trainer.getId()))
                 .toList();
     }
 

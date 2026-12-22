@@ -25,6 +25,10 @@ public class User {
     @Column(nullable = false)
     private Boolean isActive = true;
 
+    // Not saved. Holds the generated password so it can be shown once, right after creation.
+    @Transient
+    private String rawPassword;
+
     public User() {
     }
 
@@ -70,6 +74,14 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getRawPassword() {
+        return rawPassword;
+    }
+
+    public void setRawPassword(String rawPassword) {
+        this.rawPassword = rawPassword;
     }
 
     public Boolean getActive() {
