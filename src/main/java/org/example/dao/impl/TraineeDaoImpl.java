@@ -30,7 +30,7 @@ public class TraineeDaoImpl implements TraineeDao {
     public Optional<Trainee> findByUsername(String username) {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             Trainee trainee = session.createQuery(
-                            "SELECT t FROM Trainee t JOIN FETCH t.user WHERE t.user.username = :username",
+                            "SELECT t FROM Trainee t JOIN FETCH t.user LEFT JOIN FETCH t.trainers WHERE t.user.username = :username",
                             Trainee.class)
                     .setParameter("username", username)
                     .uniqueResult();

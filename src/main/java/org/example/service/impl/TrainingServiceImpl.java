@@ -24,10 +24,22 @@ public class TrainingServiceImpl implements TrainingService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TrainingServiceImpl.class);
 
-    private final TraineeDao traineeDao = new TraineeDaoImpl();
-    private final TrainerDao trainerDao = new TrainerDaoImpl();
-    private final TrainingDao trainingDao = new TrainingDaoImpl();
-    private final TrainingTypeDao trainingTypeDao = new TrainingTypeDaoImpl();
+    private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
+    private final TrainingDao trainingDao;
+    private final TrainingTypeDao trainingTypeDao;
+
+    public TrainingServiceImpl() {
+        this(new TraineeDaoImpl(), new TrainerDaoImpl(), new TrainingDaoImpl(), new TrainingTypeDaoImpl());
+    }
+
+    public TrainingServiceImpl(TraineeDao traineeDao, TrainerDao trainerDao,
+                               TrainingDao trainingDao, TrainingTypeDao trainingTypeDao) {
+        this.traineeDao = traineeDao;
+        this.trainerDao = trainerDao;
+        this.trainingDao = trainingDao;
+        this.trainingTypeDao = trainingTypeDao;
+    }
 
     @Override
     public Training addTraining(String traineeUsername, String trainerUsername, String trainingName,

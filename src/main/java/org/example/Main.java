@@ -45,19 +45,19 @@ public class Main {
         );
 
         System.out.println("Trainer username: " + trainer.getUser().getUsername());
-        System.out.println("Trainer password: " + trainer.getUser().getPassword());
+        System.out.println("Trainer password: " + trainer.getUser().getRawPassword());
 
         System.out.println("Trainee username: " + trainee.getUser().getUsername());
-        System.out.println("Trainee password: " + trainee.getUser().getPassword());
+        System.out.println("Trainee password: " + trainee.getUser().getRawPassword());
 
         boolean trainerLogin = trainerService.authenticate(
                 trainer.getUser().getUsername(),
-                trainer.getUser().getPassword()
+                trainer.getUser().getRawPassword()
         );
 
         boolean traineeLogin = traineeService.authenticate(
                 trainee.getUser().getUsername(),
-                trainee.getUser().getPassword()
+                trainee.getUser().getRawPassword()
         );
 
         System.out.println("Trainer login success: " + trainerLogin);
@@ -76,13 +76,13 @@ public class Main {
 
         trainerService.changePassword(
                 trainer.getUser().getUsername(),
-                trainer.getUser().getPassword(),
+                trainer.getUser().getRawPassword(),
                 "newTrainerPass123"
         );
 
         traineeService.changePassword(
                 trainee.getUser().getUsername(),
-                trainee.getUser().getPassword(),
+                trainee.getUser().getRawPassword(),
                 "newTraineePass123"
         );
 
